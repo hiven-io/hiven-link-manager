@@ -304,8 +304,11 @@ def delete_email(email_id):
     save_emails(emails)
     return jsonify({'success': True})
 
-@app.route('/')
-def index():
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def index(path):
+    if path.startswith('api/'):
+        return jsonify({'error': 'Not found'}), 404
     return render_template('index.html')
 
 if __name__ == '__main__':
