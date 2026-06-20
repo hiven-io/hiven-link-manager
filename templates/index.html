@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiven Link Manager</title>
+    <link rel="icon" href="/static/favicon.png">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --bg:#1A1714;--surface:#231F1D;--surface-el:#2C2826;--surface-soft:#201C1A;
+            --border:#3A3330;--border-s:#4A4340;--brand-red:#E11D48;--brand-orange:#FB923C;
+            --text:#EEE8E4;--text2:#9B968F;--text3:#6B6560;--text-on:#FFF8F5;
+            --ok:#22C55E;--err:#EF4444;
+        }
+        body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+        .hidden{display:none!important}
+
+        .auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+        .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;width:100%;max-width:380px;text-align:center}
+        .auth-logo{width:72px;height:72px;margin:0 auto 20px;border-radius:18px;overflow:hidden;background:var(--surface-el);display:flex;align-items:center;justify-content:center}
+        .auth-logo img{width:100%;height:100%;object-fit:contain;padding:12px}
+        .auth-card h1{font-size:22px;font-weight:700;margin-bottom:6px}
+        .auth-card p{font-size:14px;color:var(--text2);margin-bottom:28px}
+        .auth-error{color:var(--err);font-size:13px;margin-bottom:12px;min-height:20px}
+
+        .fg{margin-bottom:14px;text-align:left}
+        .fg label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px}
+        .fg input,.fg textarea,.fg select{width:100%;padding:12px 14px;background:var(--surface-el);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;font-family:inherit}
+        .fg input:focus,.fg textarea:focus,.fg select:focus{outline:none;border-color:var(--brand-red)}
+        .fg input::placeholder,.fg textarea::placeholder{color:var(--text3)}
+        .fg textarea{resize:vertical;min-height:56px}
+        .fg select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239B968F' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+        .fg select option{background:var(--surface);color:var(--text)}
+
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+        .btn-p{background:linear-gradient(135deg,var(--brand-red),var(--brand-orange));color:var(--text-on);width:100%}
+        .btn-p:hover{opacity:.9}
+        .btn-s{background:var(--surface-el);color:var(--text);border:1px solid var(--border)}
+        .btn-s:hover{background:var(--border)}
+        .btn-d{background:var(--err);color:#fff}
+        .btn-d:hover{opacity:.9}
+        .btn-icon{width:30px;height:30px;border:none;border-radius:7px;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+        .btn-icon:hover{background:var(--border);color:var(--text)}
+        .btn-icon.del:hover{background:rgba(239,68,68,.15);color:var(--err)}
+        .btn-icon svg{width:15px;height:15px}
+        .btn-logout{padding:8px 14px;background:var(--surface-el);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;transition:all .2s}
+        .btn-logout:hover{background:var(--border);color:var(--text)}
+
+        .container{max-width:720px;margin:0 auto;padding:24px 16px}
+        header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+        .h-left{display:flex;align-items:center;gap:14px}
+        .logo{width:44px;height:44px;border-radius:12px;overflow:hidden;background:var(--surface-el);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .logo img{width:100%;height:100%;object-fit:contain;padding:10px}
+        .h-text h1{font-size:20px;font-weight:700}
+        .h-text p{font-size:13px;color:var(--text2)}
+
+        .tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface);border-radius:12px;padding:4px;border:1px solid var(--border)}
+        .tab{flex:1;padding:10px;border:none;border-radius:9px;background:transparent;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+        .tab:hover{color:var(--text)}
+        .tab.active{background:var(--surface-el);color:var(--text)}
+        .tab svg{width:16px;height:16px}
+
+        .search{position:relative;margin-bottom:20px}
+        .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text3);pointer-events:none}
+        .search input{width:100%;padding:13px 14px 13px 42px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:15px;font-family:inherit}
+        .search input:focus{outline:none;border-color:var(--brand-red)}
+        .search input::placeholder{color:var(--text3)}
+
+        .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px}
+        .toolbar-left{display:flex;align-items:center;gap:10px}
+        .toolbar h2{font-size:16px;font-weight:600}
+        .count{font-size:12px;color:var(--text2);background:var(--surface-el);padding:4px 10px;border-radius:20px}
+        .toolbar-right{display:flex;align-items:center;gap:6px}
+        .view-btn{width:32px;height:32px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+        .view-btn:hover{background:var(--surface-el);color:var(--text)}
+        .view-btn.active{background:var(--surface-el);color:var(--brand-red);border-color:var(--brand-red)}
+        .view-btn svg{width:15px;height:15px}
+        .btn-add{width:32px;height:32px;border:none;border-radius:7px;background:linear-gradient(135deg,var(--brand-red),var(--brand-orange));color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+        .btn-add:hover{opacity:.9;transform:scale(1.05)}
+        .btn-add svg{width:16px;height:16px}
+
+        /* List view */
+        .links-list{display:flex;flex-direction:column;gap:4px}
+        .link-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;transition:all .15s;cursor:default}
+        .link-row:hover{border-color:var(--border-s);background:var(--surface-el)}
+        .link-row.group{cursor:pointer}
+        .link-row.group .chevron{transition:transform .2s}
+        .link-row.group.open .chevron{transform:rotate(90deg)}
+        .link-ico{width:32px;height:32px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+        .link-ico svg{width:16px;height:16px}
+        .link-txt{flex:1;min-width:0}
+        .link-ttl{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .link-u{font-size:11px;color:var(--brand-orange);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .link-u:hover{opacity:.8}
+        .link-d{font-size:11px;color:var(--text2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .link-acts{display:flex;gap:3px;opacity:0;transition:opacity .15s;flex-shrink:0}
+        .link-row:hover>.link-acts{opacity:1}
+        .chevron{color:var(--text3);flex-shrink:0}
+        .chevron svg{width:12px;height:12px}
+
+        /* Cascade tree */
+        .tree-children{margin-left:22px;border-left:1px solid var(--border);padding-left:8px;max-height:0;overflow:hidden;transition:max-height .3s ease,opacity .2s;opacity:0}
+        .tree-children.open{max-height:2000px;opacity:1}
+        .tree-child{background:var(--surface-soft);border:1px solid var(--border);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;transition:all .15s;margin:2px 0;position:relative}
+        .tree-child::before{content:'';position:absolute;left:-1px;top:50%;width:12px;height:1px;background:var(--border)}
+        .tree-child:hover{border-color:var(--border-s);background:var(--surface-el)}
+        .tree-ico{width:26px;height:26px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+        .tree-ico svg{width:13px;height:13px}
+        .tree-txt{flex:1;min-width:0}
+        .tree-ttl{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .tree-u{font-size:10px;color:var(--brand-orange);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .tree-acts{display:flex;gap:2px;opacity:0;transition:opacity .15s;flex-shrink:0}
+        .tree-child:hover .tree-acts{opacity:1}
+        .btn-xs{width:24px;height:24px;border:none;border-radius:5px;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+        .btn-xs:hover{background:var(--border);color:var(--text)}
+        .btn-xs.del:hover{background:rgba(239,68,68,.15);color:var(--err)}
+        .btn-xs.copied{background:rgba(34,197,94,.15);color:var(--ok)}
+        .btn-xs svg{width:12px;height:12px}
+        .copy-url{color:var(--text3);cursor:pointer;transition:all .15s;padding:2px;border-radius:4px;display:inline-flex;vertical-align:middle;margin-left:4px}
+        .copy-url:hover{color:var(--brand-orange);background:rgba(251,146,60,.1)}
+        .copy-url svg{width:12px;height:12px}
+        .add-sub{width:100%;padding:6px;border:1px dashed var(--border);border-radius:6px;background:transparent;color:var(--text3);font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0}
+        .add-sub:hover{border-color:var(--brand-red);color:var(--text2)}
+        .add-sub svg{width:12px;height:12px}
+
+        /* Grid view */
+        .links-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+        .links-grid .grid-group{grid-column:1/-1}
+        .grid-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:all .15s;position:relative}
+        .grid-card:hover{border-color:var(--border-s);background:var(--surface-el)}
+        .grid-card.group{cursor:pointer}
+        .grid-top{display:flex;align-items:center;gap:10px}
+        .grid-acts{position:absolute;top:10px;right:10px;display:flex;gap:3px;opacity:0;transition:opacity .15s}
+        .grid-card:hover .grid-acts{opacity:1}
+        .grid-ico{width:36px;height:36px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+        .grid-ico svg{width:18px;height:18px}
+        .grid-info{flex:1;min-width:0}
+        .grid-ttl{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .grid-u{font-size:11px;color:var(--brand-orange);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .grid-d{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .grid-children{margin-top:4px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px;max-height:0;overflow:hidden;transition:max-height .3s ease,opacity .2s;opacity:0}
+        .grid-children.open{max-height:2000px;opacity:1}
+        .grid-child{background:var(--surface-soft);border:1px solid var(--border);border-radius:7px;padding:7px 10px;display:flex;align-items:center;gap:7px;transition:all .15s}
+        .grid-child:hover{border-color:var(--border-s);background:var(--surface-el)}
+        .gc-ico{width:24px;height:24px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+        .gc-ico svg{width:12px;height:12px}
+        .gc-txt{flex:1;min-width:0}
+        .gc-ttl{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .gc-u{font-size:10px;color:var(--brand-orange);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .gc-acts{display:flex;gap:2px;opacity:0;transition:opacity .15s}
+        .grid-child:hover .gc-acts{opacity:1}
+
+        .email-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;transition:all .15s;position:relative}
+        .email-card:hover{border-color:var(--border-s);background:var(--surface-el)}
+        .email-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff}
+        .email-info{flex:1;min-width:0}
+        .email-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .email-addr{font-size:12px;color:var(--brand-orange);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .email-role{font-size:11px;color:var(--text3);margin-top:2px}
+        .email-actions{display:flex;gap:4px;opacity:0;transition:opacity .15s;flex-shrink:0}
+        .email-card:hover .email-actions{opacity:1}
+
+        .empty{text-align:center;padding:56px 24px;color:var(--text3)}
+        .empty svg{width:48px;height:48px;margin-bottom:14px;opacity:.4}
+        .empty p{font-size:14px}
+
+        .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+        .modal-bg.on{display:flex}
+        .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+        .modal h3{font-size:18px;font-weight:600;margin-bottom:20px}
+        .modal-acts{display:flex;gap:10px;margin-top:20px}
+
+        /* Collapsible picker */
+        .picker-toggle{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface-el);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px;color:var(--text2);margin-bottom:8px;transition:all .15s;width:100%}
+        .picker-toggle:hover{border-color:var(--border-s);color:var(--text)}
+        .picker-toggle svg{width:14px;height:14px;transition:transform .2s}
+        .picker-toggle.open svg{transform:rotate(180deg)}
+        .picker-preview{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+        .picker-preview svg{width:14px;height:14px}
+        .picker-body{display:none;margin-bottom:14px}
+        .picker-body.open{display:block}
+        .icon-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+        .icon-opt{width:100%;aspect-ratio:1;border:2px solid transparent;border-radius:7px;background:var(--surface-el);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;padding:5px}
+        .icon-opt:hover{border-color:var(--border-s)}
+        .icon-opt.sel{border-color:var(--brand-red);background:rgba(225,29,72,.1)}
+        .icon-opt svg{width:16px;height:16px}
+        .color-row{display:flex;gap:5px;flex-wrap:wrap}
+        .color-opt{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:all .15s}
+        .color-opt:hover{transform:scale(1.15)}
+        .color-opt.sel{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+
+        .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface-el);border:1px solid var(--border);color:var(--text);padding:12px 20px;border-radius:10px;font-size:14px;z-index:1000;opacity:0;transition:all .3s}
+        .toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+        .toast.ok{border-color:var(--ok)}
+        .toast.err{border-color:var(--err)}
+    </style>
+</head>
+<body>
+    <div id="loginScreen" class="auth-screen">
+        <div class="auth-card">
+            <div class="auth-logo"><img src="/static/favicon.png" alt="Hiven"></div>
+            <h1>Hiven Link Manager</h1>
+            <p>Gerenciador de links do projeto</p>
+            <div class="fg"><label>Senha</label><input type="password" id="loginPw" placeholder="Digite sua senha" autofocus></div>
+            <div class="auth-error" id="loginErr"></div>
+            <button class="btn btn-p" style="width:100%" onclick="doLogin()">Entrar</button>
+        </div>
+    </div>
+    <div id="mainApp" class="hidden">
+        <div class="container">
+            <header>
+                <div class="h-left">
+                    <div class="logo"><img src="/static/favicon.png" alt="Hiven"></div>
+                    <div class="h-text"><h1>Hiven Link Manager</h1><p>Gerenciador de links do projeto</p></div>
+                </div>
+                <button class="btn-logout" onclick="doLogout()">Sair</button>
+            </header>
+            <div class="tabs">
+                <button class="tab active" data-tab="links" onclick="switchTab('links')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+                    Links
+                </button>
+                <button class="tab" data-tab="emails" onclick="switchTab('emails')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Emails
+                </button>
+            </div>
+            <div id="tabLinks">
+                <div class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    <input type="text" id="searchLinks" placeholder="Buscar links..." oninput="renderLinks()">
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left"><h2>Links</h2><span class="count" id="linkCount">0</span></div>
+                    <div class="toolbar-right">
+                        <button class="view-btn active" id="viewList" onclick="setView('list')" title="Lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+                        <button class="view-btn" id="viewGrid" onclick="setView('grid')" title="Grade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                        <button class="btn-add" onclick="openLinkModal()" title="Adicionar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                    </div>
+                </div>
+                <div id="linksContainer"></div>
+            </div>
+            <div id="tabEmails" class="hidden">
+                <div class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    <input type="text" id="searchEmails" placeholder="Buscar emails..." oninput="renderEmails()">
+                </div>
+                <div class="toolbar">
+                    <div class="toolbar-left"><h2>Emails</h2><span class="count" id="emailCount">0</span></div>
+                    <div class="toolbar-right">
+                        <button class="btn-add" onclick="openEmailModal()" title="Adicionar email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                    </div>
+                </div>
+                <div class="links-list" id="emailsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Link Modal -->
+    <div class="modal-bg" id="linkModal">
+        <div class="modal">
+            <h3 id="linkModalTitle">Adicionar Link</h3>
+            <form id="linkForm">
+                <input type="hidden" id="linkEditId">
+                <div class="fg"><label>Título *</label><input type="text" id="linkTitle" placeholder="Nome do link" required></div>
+                <div class="fg"><label>URL</label><input type="url" id="linkUrl" placeholder="https://..."></div>
+                <div class="fg"><label>Descrição</label><textarea id="linkDesc" placeholder="Breve descrição"></textarea></div>
+                <div class="fg"><label>Grupo pai</label><select id="linkParent"><option value="">Nenhum (link raiz)</option></select></div>
+                <button type="button" class="picker-toggle" id="iconToggle" onclick="togglePicker('icon')">
+                    <div class="picker-preview" id="iconPreview"></div>
+                    <span>Ícone</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="picker-body" id="iconBody"><div class="icon-grid" id="iconGrid"></div></div>
+                <button type="button" class="picker-toggle" id="colorToggle" onclick="togglePicker('color')">
+                    <div class="picker-preview" id="colorPreview" style="border-radius:50%"></div>
+                    <span>Cor</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="picker-body" id="colorBody"><div class="color-row" id="colorRow"></div></div>
+                <div class="modal-acts">
+                    <button type="button" class="btn btn-s" onclick="closeModal('linkModal')">Cancelar</button>
+                    <button type="submit" class="btn btn-p" id="linkSubmitBtn">Adicionar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Email Modal -->
+    <div class="modal-bg" id="emailModal">
+        <div class="modal">
+            <h3 id="emailModalTitle">Adicionar Email</h3>
+            <form id="emailForm">
+                <input type="hidden" id="emailEditId">
+                <div class="fg"><label>Nome *</label><input type="text" id="emailName" placeholder="Nome da pessoa" required></div>
+                <div class="fg"><label>Email *</label><input type="email" id="emailAddr" placeholder="email@exemplo.com" required></div>
+                <div class="fg"><label>Cargo / Função</label><input type="text" id="emailRole" placeholder="Ex: Dev Frontend"></div>
+                <button type="button" class="picker-toggle" id="emailColorToggle" onclick="togglePicker('emailColor')">
+                    <div class="picker-preview" id="emailColorPreview" style="border-radius:50%"></div>
+                    <span>Cor</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="picker-body" id="emailColorBody"><div class="color-row" id="emailColorRow"></div></div>
+                <div class="modal-acts">
+                    <button type="button" class="btn btn-s" onclick="closeModal('emailModal')">Cancelar</button>
+                    <button type="submit" class="btn btn-p" id="emailSubmitBtn">Adicionar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="delModal">
+        <div class="modal">
+            <h3>Excluir</h3>
+            <p style="color:var(--text2);font-size:14px" id="delMsg">Tem certeza?</p>
+            <input type="hidden" id="delType"><input type="hidden" id="delId">
+            <div class="modal-acts">
+                <button class="btn btn-s" onclick="closeModal('delModal')">Cancelar</button>
+                <button class="btn btn-d" onclick="confirmDel()">Excluir</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+<script>
+const ICONS={
+    link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>',
+    github:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>',
+    supabase:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.7 21.8c-.5.6-1.5.1-1.5-.6V13h7.5c.8 0 1.3.9.8 1.5l-6.8 7.3zM10.3 2.2c.5-.6 1.5-.1 1.5.6V11H4.3c-.8 0-1.3-.9-.8-1.5l6.8-7.3z"/></svg>',
+    figma:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 24c2.2 0 4-1.8 4-4v-4H8c-2.2 0-4 1.8-4 4s1.8 4 4 4zm0-20C5.8 4 4 5.8 4 8s1.8 4 4 4h4V4H8zm0-4C5.8 0 4 1.8 4 4h4V0H8zm8 4c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm0 12c-2.2 0-4 1.8-4 4h4v-4zm0-8h-4v8c2.2 0 4-1.8 4-4z"/></svg>',
+    docs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    api:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    design:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
+    db:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
+    deploy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>',
+    mobile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>',
+    code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    npm:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l8.087 14.11v8.88h3.305v-8.88l8.087-14.11h-3.763L12 14.977 8.893 5.323z"/></svg>',
+    vercel:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 22.525H0l12-21.05 12 21.05z"/></svg>',
+    notion:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L18.2 2.16c-.42-.326-.98-.7-2.055-.607l-12.8.934c-.466.047-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.166V6.354c0-.606-.233-.933-.748-.886l-15.177.887c-.56.046-.747.326-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.515-1.635.515-.748 0-.935-.234-1.498-.933l-4.577-7.186v6.952l1.499.327s0 .84-1.168.84l-3.222.187c-.093-.187 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279V9.201l-1.218-.14c-.093-.515.28-.886.747-.933zM2.24 1.627l13.355-.981c1.635-.14 2.055-.047 3.082.7l4.25 2.986c.7.513.933.653.933 1.213v16.378c0 1.026-.373 1.632-1.68 1.726l-15.458.934c-.98.046-1.449-.093-1.963-.747l-3.129-4.06c-.56-.746-.793-1.306-.793-1.96V3.307c0-.84.373-1.54 1.402-1.68z"/></svg>',
+    stripe:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.918 3.757 7.087c0 4.075 2.467 5.73 6.476 7.198 2.628.929 3.463 1.574 3.463 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-7.076-2.19L3.36 21.8C5.578 22.926 8.621 24 12.165 24c2.631 0 4.789-.657 6.293-1.88 1.63-1.305 2.448-3.186 2.448-5.535 0-4.135-2.528-5.797-6.93-7.435z"/></svg>',
+    docsbook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>',
+    figmagrid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    slack:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 01-2.52 2.523A2.528 2.528 0 010 15.165a2.527 2.527 0 012.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 012.521-2.52 2.527 2.527 0 012.521 2.52v6.313A2.528 2.528 0 018.834 24a2.528 2.528 0 01-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 01-2.521-2.52A2.528 2.528 0 018.834 0a2.528 2.528 0 012.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 012.521 2.521 2.528 2.528 0 01-2.521 2.521H2.522A2.528 2.528 0 010 8.834a2.528 2.528 0 012.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 012.522-2.521A2.528 2.528 0 0124 8.834a2.528 2.528 0 01-2.522 2.521h-2.522V8.834zm-1.27 0a2.528 2.528 0 01-2.523 2.521 2.527 2.527 0 01-2.52-2.521V2.522A2.527 2.527 0 0115.163 0a2.528 2.528 0 012.523 2.522v6.312zM15.163 18.956a2.528 2.528 0 012.523 2.522A2.528 2.528 0 0115.163 24a2.527 2.527 0 01-2.52-2.522v-2.522h2.52zm0-1.27a2.527 2.527 0 01-2.52-2.523 2.526 2.526 0 012.52-2.52h6.315A2.527 2.527 0 0124 15.163a2.528 2.528 0 01-2.522 2.523h-6.315z"/></svg>',
+    discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>',
+    trello:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4 14H7V7h8v10z"/></svg>',
+    calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    figmafile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>',
+    terminal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+    shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+};
+const COLORS=['#E11D48','#FB923C','#22C55E','#38BDF8','#A855F7','#EC4899','#EAB308','#6366F1','#14B8A6','#F97316','#8B5CF6','#06B6D4','#84CC16','#EF4444','#9B968F'];
+
+let links=[], emails=[], selIcon='link', selColor='#E11D48', selEmailColor='#E11D48';
+let openGroups=new Set(), currentView='list';
+
+function esc(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+
+// Auth
+async function checkAuth(){
+    const r=await fetch('/api/auth/check');const d=await r.json();
+    ['loginScreen','mainApp'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+    if(d.authenticated){document.getElementById('mainApp').classList.remove('hidden');loadAll();}
+    else document.getElementById('loginScreen').classList.remove('hidden');
+}
+async function doLogin(){
+    const pw=document.getElementById('loginPw').value;
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    if(r.ok)checkAuth();else document.getElementById('loginErr').textContent='Senha incorreta';
+}
+async function doLogout(){await fetch('/api/logout',{method:'POST'});checkAuth();}
+document.getElementById('loginPw').onkeydown=e=>{if(e.key==='Enter')doLogin();};
+
+function switchTab(tab){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+    document.getElementById('tabLinks').classList.toggle('hidden',tab!=='links');
+    document.getElementById('tabEmails').classList.toggle('hidden',tab!=='emails');
+}
+function setView(v){
+    currentView=v;
+    document.getElementById('viewList').classList.toggle('active',v==='list');
+    document.getElementById('viewGrid').classList.toggle('active',v==='grid');
+    renderLinks();
+}
+
+async function loadAll(){
+    const [lr,er]=await Promise.all([fetch('/api/links'),fetch('/api/emails')]);
+    if(lr.status===401||er.status===401){checkAuth();return;}
+    links=await lr.json();emails=await er.json();
+    renderLinks();renderEmails();
+}
+
+// --- Links ---
+function getRootLinks(){return links.filter(l=>!l.parentId);}
+function getChildren(pid){return links.filter(l=>l.parentId===pid);}
+
+function renderLinks(){
+    const q=(document.getElementById('searchLinks').value||'').toLowerCase();
+    const roots=getRootLinks().filter(l=>{
+        if(!q)return true;
+        if(l.title.toLowerCase().includes(q))return true;
+        return getChildren(l.id).some(c=>c.title.toLowerCase().includes(q)||c.url.toLowerCase().includes(q));
+    });
+    const total=links.filter(l=>!q||l.title.toLowerCase().includes(q)||l.url.toLowerCase().includes(q)||(l.description||'').toLowerCase().includes(q));
+    document.getElementById('linkCount').textContent=total.length;
+    const c=document.getElementById('linksContainer');
+    if(links.length===0){
+        c.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg><p>Nenhum link adicionado</p></div>';
+        return;
+    }
+    if(currentView==='grid') renderGrid(roots,c); else renderList(roots,c);
+}
+
+function renderList(roots,c){
+    c.innerHTML='<div class="links-list">'+roots.map(link=>{
+        const ch=getChildren(link.id),hasK=ch.length>0,isO=openGroups.has(link.id);
+        const icon=ICONS[link.icon]||ICONS.link,color=link.color||'#E11D48';
+        let chHtml='';
+        if(hasK){
+            chHtml=`<div class="tree-children ${isO?'open':''}">${ch.map(ci=>{
+                const cicon=ICONS[ci.icon]||ICONS.link,cc=ci.color||'#9B968F';
+                return `<div class="tree-child">
+                    <div class="tree-ico" style="background:${cc}20;color:${cc}">${cicon}</div>
+                    <div class="tree-txt"><div class="tree-ttl">${esc(ci.title)}</div>${ci.url?`<a href="${esc(ci.url)}" rel="noopener" class="tree-u">${esc(ci.url)}</a><span class="copy-url" onclick="copyUrl('${esc(ci.url)}',event)" title="Copiar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></span>`:''}</div>
+                    <div class="tree-acts"><button class="btn-xs" onclick="event.stopPropagation();openLinkModal(${ci.id})" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="btn-xs" onclick="event.stopPropagation();copyUrl('${esc(ci.url||'')}')" title="Copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button><button class="btn-xs del" onclick="event.stopPropagation();openDel('link',${ci.id})" title="Excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button></div>
+                </div>`;
+            }).join('')}<button class="add-sub" onclick="event.stopPropagation();openLinkModal(null,${link.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Adicionar sub-link</button></div>`;
+        }
+        return `<div class="link-row group ${isO?'open':''}" onclick="toggleGroup(${link.id})">
+            ${hasK?`<div class="chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>`:'<div style="width:12px"></div>'}
+            <div class="link-ico" style="background:${color}20;color:${color}">${icon}</div>
+            <div class="link-txt"><div class="link-ttl">${esc(link.title)}${hasK?` <span style="font-size:10px;color:var(--text3);font-weight:400">(${ch.length})</span>`:''}</div>${link.url?`<a href="${esc(link.url)}" rel="noopener" class="link-u" onclick="event.stopPropagation()">${esc(link.url)}</a><span class="copy-url" onclick="copyUrl('${esc(link.url)}',event)" title="Copiar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></span>`:''}${link.description?`<div class="link-d">${esc(link.description)}</div>`:''}</div>
+            <div class="link-acts"><button class="btn-icon" onclick="event.stopPropagation();openLinkModal(${link.id})" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="btn-icon" onclick="event.stopPropagation();copyUrl('${esc(link.url||'')}')" title="Copiar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button><button class="btn-icon del" onclick="event.stopPropagation();openDel('link',${link.id})" title="Excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button></div>
+        </div>${chHtml}`;
+    }).join('')+'</div>';
+}
+
+function renderGrid(roots,c){
+    c.innerHTML='<div class="links-grid">'+roots.map(link=>{
+        const ch=getChildren(link.id),hasK=ch.length>0,isO=openGroups.has(link.id);
+        const icon=ICONS[link.icon]||ICONS.link,color=link.color||'#E11D48';
+        let chHtml='';
+        if(hasK){
+            chHtml=`<div class="grid-children ${isO?'open':''}">${ch.map(ci=>{
+                const cicon=ICONS[ci.icon]||ICONS.link,cc=ci.color||'#9B968F';
+                return `<div class="grid-child">
+                    <div class="gc-ico" style="background:${cc}20;color:${cc}">${cicon}</div>
+                    <div class="gc-txt"><div class="gc-ttl">${esc(ci.title)}</div>${ci.url?`<a href="${esc(ci.url)}" rel="noopener" class="gc-u">${esc(ci.url)}</a><span class="copy-url" onclick="copyUrl('${esc(ci.url)}',event)" title="Copiar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></span>`:''}</div>
+                    <div class="gc-acts"><button class="btn-xs" onclick="event.stopPropagation();openLinkModal(${ci.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="btn-xs" onclick="event.stopPropagation();copyUrl('${esc(ci.url||'')}')" title="Copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button><button class="btn-xs del" onclick="event.stopPropagation();openDel('link',${ci.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button></div>
+                </div>`;
+            }).join('')}<button class="add-sub" onclick="event.stopPropagation();openLinkModal(null,${link.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Sub-link</button></div>`;
+        }
+        return `<div class="grid-card group" onclick="toggleGroup(${link.id})">
+            <div class="grid-acts"><button class="btn-icon" onclick="event.stopPropagation();openLinkModal(${link.id})" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="btn-icon" onclick="event.stopPropagation();copyUrl('${esc(link.url||'')}')" title="Copiar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button><button class="btn-icon del" onclick="event.stopPropagation();openDel('link',${link.id})" title="Excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button></div>
+            <div class="grid-top">
+                <div class="grid-ico" style="background:${color}20;color:${color}">${icon}</div>
+                <div class="grid-info"><div class="grid-ttl">${esc(link.title)}${hasK?` <span style="font-size:10px;color:var(--text3);font-weight:400">(${ch.length})</span>`:''}</div>${link.url?`<a href="${esc(link.url)}" rel="noopener" class="grid-u" onclick="event.stopPropagation()">${esc(link.url)}</a><span class="copy-url" onclick="copyUrl('${esc(link.url)}',event)" title="Copiar link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></span>`:''}${link.description?`<div class="grid-d">${esc(link.description)}</div>`:''}</div>
+            </div>
+            ${chHtml}
+        </div>`;
+    }).join('')+'</div>';
+}
+
+function toggleGroup(id){if(openGroups.has(id))openGroups.delete(id);else openGroups.add(id);renderLinks();}
+
+function buildParentSelect(excludeId){
+    const sel=document.getElementById('linkParent');
+    sel.innerHTML='<option value="">Nenhum (link raiz)</option>'+getRootLinks().filter(l=>l.id!==excludeId).map(l=>`<option value="${l.id}">${esc(l.title)}</option>`).join('');
+}
+
+function togglePicker(type){
+    const body=document.getElementById(type+'Body');
+    const toggle=document.getElementById(type+'Toggle');
+    body.classList.toggle('open');
+    toggle.classList.toggle('open');
+}
+
+function openLinkModal(editId=null,parentId=null){
+    const isEdit=editId!==null;
+    document.getElementById('linkModalTitle').textContent=isEdit?'Editar Link':'Adicionar Link';
+    document.getElementById('linkSubmitBtn').textContent=isEdit?'Salvar':'Adicionar';
+    document.getElementById('linkEditId').value=editId||'';
+    buildParentSelect(editId);
+    if(isEdit){
+        const l=links.find(x=>x.id===editId);if(!l)return;
+        document.getElementById('linkTitle').value=l.title;
+        document.getElementById('linkUrl').value=l.url||'';
+        document.getElementById('linkDesc').value=l.description||'';
+        document.getElementById('linkParent').value=l.parentId||'';
+        selIcon=l.icon||'link';selColor=l.color||'#E11D48';
+    }else{
+        document.getElementById('linkTitle').value='';
+        document.getElementById('linkUrl').value='';
+        document.getElementById('linkDesc').value='';
+        document.getElementById('linkParent').value=parentId||'';
+        selIcon='link';selColor='#E11D48';
+    }
+    buildIconPicker();buildColorPicker('colorRow',selColor,true);
+    updatePickerPreview('icon',selIcon,selColor);
+    updatePickerPreview('color',null,selColor);
+    // Reset pickers closed
+    document.getElementById('iconBody').classList.remove('open');
+    document.getElementById('iconToggle').classList.remove('open');
+    document.getElementById('colorBody').classList.remove('open');
+    document.getElementById('colorToggle').classList.remove('open');
+    document.getElementById('linkModal').classList.add('on');
+    document.getElementById('linkTitle').focus();
+}
+
+function updatePickerPreview(type,icon,color){
+    if(type==='icon'){
+        const el=document.getElementById('iconPreview');
+        el.innerHTML=ICONS[icon]||ICONS.link;
+        el.style.background=`${color||selColor}20`;
+        el.style.color=color||selColor;
+    }else{
+        const el=document.getElementById(type==='emailColor'?'emailColorPreview':'colorPreview');
+        el.style.background=color;
+    }
+}
+
+document.getElementById('linkForm').onsubmit=async e=>{
+    e.preventDefault();
+    const body={title:document.getElementById('linkTitle').value,url:document.getElementById('linkUrl').value,description:document.getElementById('linkDesc').value,parentId:parseInt(document.getElementById('linkParent').value)||null,icon:selIcon,color:selColor};
+    const id=document.getElementById('linkEditId').value;
+    const r=await fetch(id?`/api/links/${id}`:'/api/links',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.ok){closeModal('linkModal');toast(id?'Atualizado!':'Adicionado!','ok');loadAll();}
+};
+
+// --- Emails ---
+function renderEmails(){
+    const q=(document.getElementById('searchEmails').value||'').toLowerCase();
+    const filtered=emails.filter(e=>!q||e.name.toLowerCase().includes(q)||e.email.toLowerCase().includes(q)||(e.role||'').toLowerCase().includes(q));
+    document.getElementById('emailCount').textContent=filtered.length;
+    const list=document.getElementById('emailsList');
+    if(filtered.length===0){list.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><p>Nenhum email salvo</p></div>';return;}
+    list.innerHTML=filtered.map(e=>{
+        const ini=e.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase(),color=e.color||'#E11D48';
+        return `<div class="email-card"><div class="email-avatar" style="background:${color}">${ini}</div><div class="email-info"><div class="email-name">${esc(e.name)}</div><div style="display:flex;align-items:center;gap:4px"><a href="mailto:${esc(e.email)}" class="email-addr">${esc(e.email)}</a><span class="copy-url" onclick="copyUrl('${esc(e.email)}',event)" title="Copiar email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></span></div>${e.role?`<div class="email-role">${esc(e.role)}</div>`:''}</div><div class="email-actions"><button class="btn-icon" onclick="openEmailModal(${e.id})" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="btn-icon del" onclick="openDel('email',${e.id})" title="Excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button></div></div>`;
+    }).join('');
+}
+
+function openEmailModal(editId=null){
+    const isEdit=editId!==null;
+    document.getElementById('emailModalTitle').textContent=isEdit?'Editar Email':'Adicionar Email';
+    document.getElementById('emailSubmitBtn').textContent=isEdit?'Salvar':'Adicionar';
+    document.getElementById('emailEditId').value=editId||'';
+    if(isEdit){const e=emails.find(x=>x.id===editId);if(!e)return;document.getElementById('emailName').value=e.name;document.getElementById('emailAddr').value=e.email;document.getElementById('emailRole').value=e.role||'';selEmailColor=e.color||'#E11D48';}
+    else{document.getElementById('emailName').value='';document.getElementById('emailAddr').value='';document.getElementById('emailRole').value='';selEmailColor='#E11D48';}
+    buildColorPicker('emailColorRow',selEmailColor,false);
+    updatePickerPreview('emailColor',null,selEmailColor);
+    document.getElementById('emailColorBody').classList.remove('open');
+    document.getElementById('emailColorToggle').classList.remove('open');
+    document.getElementById('emailModal').classList.add('on');
+    document.getElementById('emailName').focus();
+}
+
+document.getElementById('emailForm').onsubmit=async e=>{
+    e.preventDefault();
+    const body={name:document.getElementById('emailName').value,email:document.getElementById('emailAddr').value,role:document.getElementById('emailRole').value,color:selEmailColor};
+    const id=document.getElementById('emailEditId').value;
+    const r=await fetch(id?`/api/emails/${id}`:'/api/emails',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.ok){closeModal('emailModal');toast(id?'Atualizado!':'Adicionado!','ok');loadAll();}
+};
+
+// Pickers
+function buildIconPicker(){
+    document.getElementById('iconGrid').innerHTML=Object.keys(ICONS).map(k=>
+        `<button type="button" class="icon-opt ${k===selIcon?'sel':''}" data-icon="${k}" onclick="pickIcon('${k}')">${ICONS[k]}</button>`
+    ).join('');
+}
+function pickIcon(icon){selIcon=icon;document.querySelectorAll('.icon-opt').forEach(el=>el.classList.toggle('sel',el.dataset.icon===icon));updatePickerPreview('icon',icon,selColor);}
+
+function buildColorPicker(cid,active,isLink){
+    document.getElementById(cid).innerHTML=COLORS.map(c=>
+        `<button type="button" class="color-opt ${c===active?'sel':''}" data-color="${c}" style="background:${c}" onclick="pickColor('${c}',${isLink})"></button>`
+    ).join('');
+}
+function pickColor(color,isLink){
+    if(isLink)selColor=color;else selEmailColor=color;
+    document.querySelectorAll(`#${isLink?'colorRow':'emailColorRow'} .color-opt`).forEach(el=>el.classList.toggle('sel',el.dataset.color===color));
+    updatePickerPreview(isLink?'color':'emailColor',null,color);
+}
+
+function openDel(type,id){document.getElementById('delType').value=type;document.getElementById('delId').value=id;document.getElementById('delMsg').textContent=`Excluir ${type==='link'?'link e sub-links':'email'}?`;document.getElementById('delModal').classList.add('on');}
+async function confirmDel(){
+    const type=document.getElementById('delType').value,id=document.getElementById('delId').value;
+    await fetch(`/api/${type==='link'?'links':'emails'}/${id}`,{method:'DELETE'});
+    closeModal('delModal');toast('Excluído!','ok');loadAll();
+}
+
+function copyUrl(url,e){
+    if(e)e.stopPropagation();
+    navigator.clipboard.writeText(url).then(()=>{toast('Link copiado!','ok');}).catch(()=>{});
+}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+function toast(msg,type=''){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} on`;setTimeout(()=>t.classList.remove('on'),2500);}
+document.querySelectorAll('.modal-bg').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on');});});
+
+checkAuth();
+</script>
+</body>
+</html>
